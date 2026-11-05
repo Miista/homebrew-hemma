@@ -1277,7 +1277,11 @@ finding asks first.
 
 **Fleet view (the UI).** `DiagnoseFleet` takes this host's findings and each remote host's own `doctor --json`,
 and shows a problem once: two findings are ONE card when they have the same ID in this scheme AND say the same
-thing (status, title, summary, notes, list, steps); the card lists every host that reported it (`hosts`). When
+thing (status, title, summary, notes, list, steps); the finding lists every host that reported it (`hosts`). The
+card's badge is the host the finding is about, its ID's *scope*, not the reporters: every host has a copy of the
+repo, so drift in one host's folder is reported by both, and it is still that host's. When the scope host is not
+among the reporters, the card adds "reported by <hosts>"; a `repo`-scoped finding (or an older hemma's ID) shows the
+reporters as its badges. When
 they differ — a hand edit, or a checkout one commit behind, on one host — each stays its own card (the later
 one's ID gets `@<host>` appended), so a host-specific divergence is never hidden by the merge. An ID that is not
 in the scheme (an older hemma on that host) is never merged and is prefixed with that host. One kind of finding

@@ -2102,6 +2102,16 @@ function withCode(text) {
   return frag;
 }
 const withText = (tag, cls, text) => { const e = el(tag, null, { className: cls }); e.append(withCode(text)); return e; };
+// A card's host badge is the host the finding is ABOUT — its ID's scope (<type>:<scope>:<subject>) — not the hosts that reported it:
+// every host has a copy of the whole repo, so drift in the pi's folder is reported by the optiplex too, and it is still the pi's.
+// When the owner did not report it itself (another checkout's copy says something else, or the owner could not be asked), the
+// reporters follow as "reported by …", so two cards about one thing stay told apart. A repo-wide finding (scope "repo") and an
+// older hemma's ID name no host: their badges stay the reporters.
+function issueHosts(it) {
+  const reporters = it.hosts || (it.host ? [it.host] : []), scope = (it.id || "").split(":")[1];
+  if (!names(state.hosts).includes(scope)) return { badges: reporters, via: [] };
+  return { badges: [scope], via: reporters.includes(scope) ? [] : reporters };
+}
 // A failing check: its title is the card's header; what is behind it shows when it is expanded. Which cards are open
 // survives a re-check (kept by title), so running the checks again does not fold away what you were reading.
 function issueRow(it) {
@@ -2109,7 +2119,9 @@ function issueRow(it) {
   const card = el("div", null, { className: "issue" });
   const head = el("button", null, { type: "button", className: "ihead" }); head.setAttribute("aria-expanded", String(open));
   const ttl = el("div", null, { className: "ttl" }), line = el("div", null, { className: "line" });
-  line.append(el("span", it.status === "err" ? "Error" : "Warning", { className: "sev" + (it.status === "err" ? " err" : "") }), ...(it.hosts || (it.host ? [it.host] : [])).map(h => el("code", h)), el("span", it.title, { className: "it" }));
+  const { badges, via } = issueHosts(it);
+  line.append(el("span", it.status === "err" ? "Error" : "Warning", { className: "sev" + (it.status === "err" ? " err" : "") }), ...badges.map(h => el("code", h)), el("span", it.title, { className: "it" }));
+  if (via.length) line.append(el("span", "reported by " + via.join(", "), { className: "via" }));
   ttl.append(line); head.append(ttl, el("span", null, { className: "chev" }));
   const body = el("div", null, { className: "ibody", hidden: !open });
   head.onclick = () => {   // toggled in place, so the chevron turns instead of being replaced
