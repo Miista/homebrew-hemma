@@ -380,6 +380,57 @@ func TestMergeFleet_OrderOfRemotesDoesNotChangeTheMerge(t *testing.T) {
 	}
 }
 
+// A host that is not the auth host has only a copy of the provider's config, which can be behind; what it says about that config is
+// dropped from the fleet view when the auth host answered, so a missed pull is not shown as a broken OIDC login.
+func TestMergeFleet_AuthFindingFromANonOwnerIsDropped(t *testing.T) {
+	stale := finding("auth.oidc.noclient:pi:jellyfin-test", "warn", "OIDC logins to jellyfin-test will fail")
+	got := mergeFleet("pi", nil, []remoteResult{
+		{host: "optiplex", fs: []Finding{stale}},
+	})
+	if len(got) != 0 {
+		t.Errorf("a non-owner's auth finding should be dropped when the auth host answered: %+v", got)
+	}
+}
+
+// The auth host's own report is the authoritative one and always stays, whether or not another host also says it.
+func TestMergeFleet_AuthFindingFromTheOwnerIsKept(t *testing.T) {
+	id := "auth.oidc.noclient:pi:jellyfin-test"
+	got := mergeFleet("pi", []Finding{finding(id, "warn", "OIDC logins to jellyfin-test will fail")},
+		[]remoteResult{{host: "optiplex", fs: []Finding{finding(id, "warn", "OIDC logins to jellyfin-test will fail")}}})
+	if len(got) != 1 || strings.Join(got[0].Hosts, ",") != "pi" {
+		t.Fatalf("want the pi's one card, got %+v", got)
+	}
+	// ...and when it is a remote host that owns the config and the deploy host that reports a copy of it.
+	got = mergeFleet("optiplex", []Finding{finding(id, "warn", "stale")},
+		[]remoteResult{{host: "pi", fs: []Finding{finding(id, "warn", "real")}}})
+	if len(got) != 1 || got[0].Title != "real" || strings.Join(got[0].Hosts, ",") != "pi" {
+		t.Errorf("the owning remote's report should win over the deploy host's copy: %+v", got)
+	}
+}
+
+// With no authoritative report (the auth host did not answer), the other host's finding is all there is, so it stays.
+func TestMergeFleet_AuthFindingStaysWhenTheOwnerDidNotAnswer(t *testing.T) {
+	down := finding("fleet.doctor:pi:ssh", "warn", "pi: could not run hemma doctor there")
+	got := mergeFleet("optiplex", []Finding{finding("auth.oidc.noclient:pi:foo", "warn", "OIDC logins to foo will fail")},
+		[]remoteResult{{host: "pi", fs: []Finding{down}}})
+	if len(got) != 2 {
+		t.Errorf("neither the finding nor the unreachable note may be lost: %+v", got)
+	}
+}
+
+// Only auth findings have an owning host this way: another host's drift or Caddy finding about its own files is real, and a repo-scoped
+// auth finding (no auth host at all) belongs to nobody.
+func TestMergeFleet_OnlyHostScopedAuthFindingsAreFiltered(t *testing.T) {
+	got := mergeFleet("pi", nil, []remoteResult{{host: "optiplex", fs: []Finding{
+		finding("drift:optiplex:optiplex/x.caddy", "err", "modified"),
+		finding("auth.snippet:repo:defaults", "err", "unreadable"),
+		finding("auth.oidc.noclient:optiplex:foo", "warn", "its own host's, reported by itself"),
+	}}})
+	if len(got) != 3 {
+		t.Errorf("only auth findings scoped to a different, answering host are dropped: %+v", got)
+	}
+}
+
 // ok findings are never shown, so they are not merged either (and never keep a card alive).
 func TestMergeFleet_OKFindingsAreKeptPerHost(t *testing.T) {
 	got := mergeFleet("pi", []Finding{{ID: "gitignore:repo:generated", Status: "ok", Title: "fine"}},

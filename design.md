@@ -1280,7 +1280,14 @@ and shows a problem once: two findings are ONE card when they have the same ID i
 thing (status, title, summary, notes, list, steps); the card lists every host that reported it (`hosts`). When
 they differ — a hand edit, or a checkout one commit behind, on one host — each stays its own card (the later
 one's ID gets `@<host>` appended), so a host-specific divergence is never hidden by the merge. An ID that is not
-in the scheme (an older hemma on that host) is never merged and is prefixed with that host. **Fix only ever
+in the scheme (an older hemma on that host) is never merged and is prefixed with that host. One kind of finding
+is dropped rather than shown: an `auth.*` finding whose scope is a host other than the one that reported it,
+while the scope host (the one running `auth_service`) answered. Another host holds only a copy of the
+hand-owned provider config, which can be behind after a missed pull, so its OIDC-client or users findings
+describe that stale checkout, not the config that actually runs; the auth host's own report is authoritative.
+Only the fleet view filters: `hemma doctor` on that host still prints the finding, because it is true of that
+checkout. If the auth host did not answer (unreachable, or an older hemma), nothing is dropped, so there is
+never a gap. **Fix only ever
 repairs the deploy host's checkout** — the one the page shows and Deploy ships; a remote host is never fixed from
 the UI (that left it with changes nobody committed), so a remote finding is not fixable there and says to run
 `hemma doctor --fix` on that host. For the usual case — the checkout is shared through git, so every host reports
