@@ -117,9 +117,14 @@ regenerate with `go test ./internal/cli/ -run TestSnapshots -update` and review 
 - **Validate before persist**: mutation commands (`cmdAdd` etc.) validate required flags, fqdn-matches-a-domain,
   and host-exists **before** touching the YAML, so a mistyped command never persists a half-formed entry.
 - **`runSync` is the single sync path**, invoked as the tail of every mutation. Mode is chosen by mutation
-  shape: add/update/enable use `Incremental` (can't orphan); remove-service and disable use the targeted
-  `RemoveService` delete primitive (design §6.1); every host/domain/dns-host/auth mutation uses
-  `Complete` (they can orphan files that must be GC'd, else `apply` refuses on drift).
+  shape: add/update/enable use `Incremental` (can't orphan); remove-service, disable and update to
+  `disabled` (`syncAfterRemove`) and every host/domain/dns-host/auth mutation use `Complete` (they can
+  orphan files that must be GC'd, else `apply` refuses on drift; for a service that includes the files
+  shared by several services, such as the access-control artifact and a host's cloudflared `config.yml`).
+  Complete also GCs any other orphan and the files of a service that fails validation in that run, like
+  `doctor --fix`. Taking out the `auth_service` itself is the exception: only its own files go (the targeted
+  `RemoveService`, design §6.1), because a sync would write the empty `(auth)` stub everywhere with no drift
+  left, so `apply` would serve forward-auth sites ungated.
 - **Report-but-proceed**: per-entry validation failures are skipped and reported; the only globally fatal
   condition is YAML that won't parse. Exit non-zero if any entry was skipped (design §8).
 

@@ -58,6 +58,29 @@ type remoteResult struct {
 	fs   []Finding
 }
 
+// didNotAnswer is whether the host's doctor did not run: remoteFindings answers with a single fleet.doctor finding then.
+func didNotAnswer(r remoteResult) bool {
+	for _, f := range r.fs {
+		if strings.HasPrefix(f.ID, "fleet.doctor:") {
+			return true
+		}
+	}
+	return false
+}
+
+// reportedByNonOwner is whether f is an auth-provider finding that a host other than the auth host reported, while the auth host
+// itself answered. The auth provider's config is hand-owned and lives on one host, which is the only checkout that is the config
+// actually running; another host's copy of it can merely be behind (a missed pull), and its OIDC-client or users findings then
+// describe that stale copy, not the fleet. The CLI still reports them there — they are true of that checkout — so only the fleet
+// view drops them. An auth host that did not answer drops nothing: then there is no authoritative report to prefer.
+func reportedByNonOwner(f Finding, reporter string, answered map[string]bool) bool {
+	if !currentID(f.ID) || !strings.HasPrefix(f.ID, "auth.") {
+		return false
+	}
+	owner := strings.SplitN(f.ID, ":", 3)[1]
+	return owner != reporter && answered[owner]
+}
+
 // sameFinding is whether two findings say the same thing: everything a person reads, not who reported it.
 func sameFinding(a, b Finding) bool {
 	return a.Status == b.Status && a.Title == b.Title && a.Summary == b.Summary &&
@@ -77,7 +100,14 @@ func mergeFleet(self string, local []Finding, remotes []remoteResult) []Finding 
 	fs := make([]Finding, 0, len(local))
 	at := map[string][]int{} // current-scheme ID as reported -> where its cards are in fs
 	taken := map[string]bool{}
+	answered := map[string]bool{self: true} // hosts whose doctor actually ran: a finding about the auth host's config is theirs to make
+	for _, r := range remotes {
+		answered[r.host] = !didNotAnswer(r)
+	}
 	for _, f := range local {
+		if reportedByNonOwner(f, self, answered) {
+			continue
+		}
 		f.Host, f.Hosts = self, []string{self}
 		fs = append(fs, f)
 		at[f.ID] = append(at[f.ID], len(fs)-1)
@@ -85,6 +115,9 @@ func mergeFleet(self string, local []Finding, remotes []remoteResult) []Finding 
 	}
 	for _, r := range remotes {
 		for _, f := range r.fs {
+			if reportedByNonOwner(f, r.host, answered) {
+				continue
+			}
 			if currentID(f.ID) {
 				merged := false
 				for _, i := range at[f.ID] {

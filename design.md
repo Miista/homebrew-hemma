@@ -1037,11 +1037,19 @@ hemma rename  service <old> <new>
   flag collector: on submit it prints the changed fields (old → new; "no changes" and Ctrl-C exit
   cleanly touching nothing) and funnels through the **same** validate-before-persist path and
   single sync tail as the flags form — zero mutation logic of its own.
-- **`remove`**: deletes the entry from YAML, deletes that service's manifest-tracked files, and
-  drops it from the manifest. A removal still needs a subsequent `apply` on the affected hosts to
-  drop the vhost/record from the running daemons.
-- **`disable`**: sets `disabled: true`, keeps the entry in YAML, and **deletes its generated
-  files immediately** so it stops being served. **`enable`** clears the flag and regenerates.
+- **`remove`**: deletes the entry from YAML and reconciles (Complete): that service's
+  manifest-tracked files are deleted, and the files shared by several services (the access-control
+  artifact, a host's cloudflared `config.yml`, TLS snippets) are re-rendered without it, or deleted
+  when it was their last contributor. Like `doctor --fix`, Complete also GCs any other orphan and the
+  files of a service that fails validation in that run. A removal still needs a subsequent `apply`
+  on the affected hosts to drop the vhost/record from the running daemons.
+  Exception: removing the `auth_service` itself deletes only its own files and reports the drift,
+  because a sync without it would turn the `(auth)` snippet into the empty stub on every host and an
+  `apply` would serve every forward-auth site ungated; `apply` keeps refusing until `auth_service` is
+  repointed.
+- **`disable`**: sets `disabled: true`, keeps the entry in YAML, and reconciles the same way as
+  `remove` (Complete, same `auth_service` exception), so its generated files are **deleted
+  immediately** and it stops being served. **`enable`** clears the flag and regenerates.
   Disabled services are reported separately from validation-skipped ones.
 - **`rename`**: moves the entry to a new map key. Generated filenames embed the service name
   (§4.1/§4.3), so there is no in-place rename on disk: it deletes the old name's manifest-tracked
@@ -1277,10 +1285,21 @@ finding asks first.
 
 **Fleet view (the UI).** `DiagnoseFleet` takes this host's findings and each remote host's own `doctor --json`,
 and shows a problem once: two findings are ONE card when they have the same ID in this scheme AND say the same
-thing (status, title, summary, notes, list, steps); the card lists every host that reported it (`hosts`). When
+thing (status, title, summary, notes, list, steps); the finding lists every host that reported it (`hosts`). The
+card's badge is the host the finding is about, its ID's *scope*, not the reporters: every host has a copy of the
+repo, so drift in one host's folder is reported by both, and it is still that host's. When the scope host is not
+among the reporters, the card adds "reported by <hosts>"; a `repo`-scoped finding (or an older hemma's ID) shows the
+reporters as its badges. When
 they differ — a hand edit, or a checkout one commit behind, on one host — each stays its own card (the later
 one's ID gets `@<host>` appended), so a host-specific divergence is never hidden by the merge. An ID that is not
-in the scheme (an older hemma on that host) is never merged and is prefixed with that host. **Fix only ever
+in the scheme (an older hemma on that host) is never merged and is prefixed with that host. One kind of finding
+is dropped rather than shown: an `auth.*` finding whose scope is a host other than the one that reported it,
+while the scope host (the one running `auth_service`) answered. Another host holds only a copy of the
+hand-owned provider config, which can be behind after a missed pull, so its OIDC-client or users findings
+describe that stale checkout, not the config that actually runs; the auth host's own report is authoritative.
+Only the fleet view filters: `hemma doctor` on that host still prints the finding, because it is true of that
+checkout. If the auth host did not answer (unreachable, or an older hemma), nothing is dropped, so there is
+never a gap. **Fix only ever
 repairs the deploy host's checkout** — the one the page shows and Deploy ships; a remote host is never fixed from
 the UI (that left it with changes nobody committed), so a remote finding is not fixable there and says to run
 `hemma doctor --fix` on that host. For the usual case — the checkout is shared through git, so every host reports

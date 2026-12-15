@@ -224,8 +224,8 @@ func cmdUpdateInteractive(env *Env, repoRoot, cfgPath, name string) int {
 // but flipping `disabled` on CAN: a disabled service generates nothing, so its
 // existing files must be deleted, and Incremental never deletes. Leaving them
 // behind would be drift, which makes `apply` refuse. So a newly-disabled
-// service goes through the targeted RemoveService primitive — the same one
-// `hemma disable service` uses — rather than a plain reconcile.
+// service goes through syncAfterRemove — the same tail `hemma disable service`
+// uses — rather than an Incremental reconcile.
 func persistUpdatedService(env *Env, repoRoot string, cfg *config.Config, name string, svc config.Service) int {
 	// The auth_service can never GET an auth mode. An entry that already has one (edited by hand) may still be updated in
 	// other ways — the planner reports it — so only a change of the mode is refused.
@@ -247,15 +247,7 @@ func persistUpdatedService(env *Env, repoRoot string, cfg *config.Config, name s
 	fmt.Fprintf(env.Out, tick+" Updated service %q\n", name)
 
 	if svc.Disabled && !wasDisabled {
-		mf := loadManifest(env, repoRoot, cfg)
-		eng := &syncpkg.Engine{RepoRoot: repoRoot, Manifest: mf}
-		res, err := eng.RemoveService(name)
-		if err != nil {
-			errf(env, "%v", err)
-			return 1
-		}
-		fmt.Fprintf(env.Out, "Disabled — removed %d generated %s.\n", len(res.Deleted), plural(len(res.Deleted), "file"))
-		return 0
+		return syncAfterRemove(env, repoRoot, cfg, name)
 	}
 	return runSync(env, repoRoot, cfg, syncpkg.Incremental)
 }

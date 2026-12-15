@@ -2,53 +2,73 @@ $ hemma remove service dash
 exit: 0
 --- stdout ---
 ✓ Removed service "dash"
-✓ No generated files to delete
+Synced 15/16 services.
+⚠ could not verify OIDC client for wikijs: open core/authelia/data/config/configuration.yml: no such file or directory
+  • chat
+  • downloads
+  • home
+  • homepage
+  • indexer
+  • media
+  • music
+  • panel
+  • registry
+  • robot
+  • speed
+  • sso
+  • status
+  • wiki
+  • wikijs
+1 disabled:
+  • shelf
 
-⚠ Repo drift: 41 generated files out of sync with services.yaml — run 'hemma doctor --fix'.
-  - missing:  core/authelia/data/config/hemma.access_control.generated.yml
-  - missing:  core/caddy/data/hemma.auth.generated.caddy
-  - missing:  core/caddy/data/hemma.generated.caddy
-  - missing:  core/caddy/data/hemma.trusted_proxies.generated.caddy
-  - missing:  core/caddy/data/sites/home.caddy
-  - missing:  core/caddy/data/sites/homepage.caddy
-  - missing:  core/caddy/data/sites/panel.caddy
-  - missing:  core/caddy/data/sites/registry.caddy
-  - missing:  core/caddy/data/sites/sso.caddy
-  - missing:  core/caddy/data/sites/status.caddy
-  - missing:  core/caddy/data/tls/tls_home_example.caddy
-  - missing:  core/cloudflared/config.yml
-  - missing:  core/pihole/data/dnsmasq.d/chat.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/downloads.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/home.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/homepage.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/indexer.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/media.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/music.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/panel.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/registry.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/robot.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/speed.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/sso.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/status.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/wiki.generated.conf
-  - missing:  core/pihole/data/dnsmasq.d/wikijs.generated.conf
-  - missing:  edge/caddy/data/hemma.auth.generated.caddy
-  - missing:  edge/caddy/data/hemma.generated.caddy
-  - missing:  edge/caddy/data/hemma.trusted_proxies.generated.caddy
-  - missing:  edge/caddy/data/sites/chat.caddy
-  - missing:  edge/caddy/data/sites/downloads.caddy
-  - missing:  edge/caddy/data/sites/indexer.caddy
-  - missing:  edge/caddy/data/sites/media.caddy
-  - missing:  edge/caddy/data/sites/music.caddy
-  - missing:  edge/caddy/data/sites/robot.caddy
-  - missing:  edge/caddy/data/sites/speed.caddy
-  - missing:  edge/caddy/data/sites/wiki.caddy
-  - missing:  edge/caddy/data/sites/wikijs.caddy
-  - missing:  edge/caddy/data/tls/tls_home_example.caddy
-  - missing:  edge/cloudflared/config.yml
+To make changes live, run 'hemma apply' on each host:
+  on core:  hemma apply
+  on edge:  hemma apply
 --- stderr ---
 --- files ---
-+ hemma-manifest.yaml ca3d163bab05
++ core/authelia/data/config/hemma.access_control.generated.yml cdc8708c21a5
++ core/caddy/data/hemma.auth.generated.caddy 171ae1603e0e
++ core/caddy/data/hemma.generated.caddy 356447515900
++ core/caddy/data/hemma.trusted_proxies.generated.caddy 6ec4ce478142
++ core/caddy/data/sites/home.caddy f2f3242535e9
++ core/caddy/data/sites/homepage.caddy af3db5d762db
++ core/caddy/data/sites/panel.caddy 4d9cf967f45f
++ core/caddy/data/sites/registry.caddy b25a06ee757d
++ core/caddy/data/sites/sso.caddy 1b8f9318630f
++ core/caddy/data/sites/status.caddy f5d65d3cc5e5
++ core/caddy/data/tls/tls_home_example.caddy 2dbd6138e789
++ core/cloudflared/config.yml 138943c623b2
++ core/pihole/data/dnsmasq.d/chat.generated.conf 22194b90eddc
++ core/pihole/data/dnsmasq.d/downloads.generated.conf c851b0e4ed34
++ core/pihole/data/dnsmasq.d/home.generated.conf 60c8383fc475
++ core/pihole/data/dnsmasq.d/homepage.generated.conf 9b165f17cc86
++ core/pihole/data/dnsmasq.d/indexer.generated.conf 041a431e7a85
++ core/pihole/data/dnsmasq.d/media.generated.conf 60dbf6af9e53
++ core/pihole/data/dnsmasq.d/music.generated.conf 73cb23197c18
++ core/pihole/data/dnsmasq.d/panel.generated.conf c36026506534
++ core/pihole/data/dnsmasq.d/registry.generated.conf ef8e5e00769a
++ core/pihole/data/dnsmasq.d/robot.generated.conf a16ed05cd719
++ core/pihole/data/dnsmasq.d/speed.generated.conf 6501f1161f7a
++ core/pihole/data/dnsmasq.d/sso.generated.conf 6589c933303c
++ core/pihole/data/dnsmasq.d/status.generated.conf 5083fd619dd8
++ core/pihole/data/dnsmasq.d/wiki.generated.conf 581b3c039cb5
++ core/pihole/data/dnsmasq.d/wikijs.generated.conf 84bfa9dd2a2c
++ edge/caddy/data/hemma.auth.generated.caddy 1fd3aa7b2b44
++ edge/caddy/data/hemma.generated.caddy 356447515900
++ edge/caddy/data/hemma.trusted_proxies.generated.caddy 6ec4ce478142
++ edge/caddy/data/sites/chat.caddy 736689a6ecb5
++ edge/caddy/data/sites/downloads.caddy 28a64faa6730
++ edge/caddy/data/sites/indexer.caddy 618bcfca1664
++ edge/caddy/data/sites/media.caddy 5a73c1b877ec
++ edge/caddy/data/sites/music.caddy 689d9f0e6718
++ edge/caddy/data/sites/robot.caddy 0aac26e03acd
++ edge/caddy/data/sites/speed.caddy 14d77f7c4c9a
++ edge/caddy/data/sites/wiki.caddy 9ee39155af82
++ edge/caddy/data/sites/wikijs.caddy f6c6d80a2ce0
++ edge/caddy/data/tls/tls_home_example.caddy 2dbd6138e789
++ edge/cloudflared/config.yml 938c605dbbe8
++ hemma-manifest.yaml 6584e88d6c8f
 ~ services.yaml 002b65ef397c
 --- services.yaml ---
 hosts:
