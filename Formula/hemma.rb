@@ -5,13 +5,13 @@
 class Hemma < Formula
   desc "Generate split-horizon DNS (Pi-hole/dnsmasq), Caddy site blocks, and auth-provider config from a declarative services.yaml"
   homepage "https://github.com/Miista/homebrew-hemma"
-  version "0.55.0"
+  version "0.56.0"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.intel?
-      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.55.0/hemma_0.55.0_darwin_amd64.tar.gz"
-      sha256 "ac2b60e32978395e671b71a4fa4024035b0a80f9ae5b2f4afd02811a7115e4f8"
+      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.56.0/hemma_0.56.0_darwin_amd64.tar.gz"
+      sha256 "b751bca9873f49f1157f76fb2e4365ca0a7bc3d2aa818a73d8737e9b26085575"
 
       define_method(:install) do
         bin.install "hemma"
@@ -23,8 +23,8 @@ class Hemma < Formula
       end
     end
     if Hardware::CPU.arm?
-      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.55.0/hemma_0.55.0_darwin_arm64.tar.gz"
-      sha256 "896a51c58338e912752509b9d3db556f56a9939843e7c9996ff819dcf5cb35a2"
+      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.56.0/hemma_0.56.0_darwin_arm64.tar.gz"
+      sha256 "4612370a1111cffaf92bbf33c65fd42c2f97c3f226d64b0f1263ba20e285edc5"
 
       define_method(:install) do
         bin.install "hemma"
@@ -39,8 +39,8 @@ class Hemma < Formula
 
   on_linux do
     if Hardware::CPU.intel? && Hardware::CPU.is_64_bit?
-      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.55.0/hemma_0.55.0_linux_amd64.tar.gz"
-      sha256 "3e302ddb758a07f15b2125c00739b82463017f194b4b9c33c14aa7a49f536a2a"
+      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.56.0/hemma_0.56.0_linux_amd64.tar.gz"
+      sha256 "a2e75f199f065535c5020776599e62b58cdd783b562d146ad10adc6df2dd433e"
       define_method(:install) do
         bin.install "hemma"
         # Backwards-compatible alias: `splitdns` keeps working for all commands.
@@ -51,8 +51,8 @@ class Hemma < Formula
       end
     end
     if Hardware::CPU.arm? && Hardware::CPU.is_64_bit?
-      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.55.0/hemma_0.55.0_linux_arm64.tar.gz"
-      sha256 "9fa42201815a5716bb7b8ffad5bb371d9df55fd5a3283be48906993fcf1acab3"
+      url "https://github.com/Miista/homebrew-hemma/releases/download/v0.56.0/hemma_0.56.0_linux_arm64.tar.gz"
+      sha256 "33597a3a7904846d5ad6215556072d3b50dcb15eadf2bd0fe4f9d9901a8aebab"
       define_method(:install) do
         bin.install "hemma"
         # Backwards-compatible alias: `splitdns` keeps working for all commands.
