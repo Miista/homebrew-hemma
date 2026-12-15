@@ -3,18 +3,19 @@ $ hemma remove service dash
 exit: 0
 --- stdout ---
 ✓ Removed service "dash"
-✓ Deleted 2 generated files
+Synced 15/16 services.
+⚠ could not verify OIDC client for wikijs: open core/authelia/data/config/configuration.yml: no such file or directory
+1 disabled:
+  • shelf
 
 To make changes live, run 'hemma apply' on each host:
   on core:  hemma apply
   on edge:  hemma apply
-
-⚠ Repo drift: 1 generated file out of sync with services.yaml — run 'hemma doctor --fix'.
-  - modified: edge/cloudflared/config.yml
 --- stderr ---
 --- files ---
 - core/pihole/data/dnsmasq.d/dash.generated.conf
 - edge/caddy/data/sites/dash.caddy
+~ edge/cloudflared/config.yml 938c605dbbe8
 ~ hemma-manifest.yaml 6584e88d6c8f
 ~ services.yaml 002b65ef397c
 --- services.yaml ---

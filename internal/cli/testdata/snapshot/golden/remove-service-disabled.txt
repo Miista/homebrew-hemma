@@ -3,7 +3,10 @@ $ hemma remove service shelf
 exit: 0
 --- stdout ---
 ✓ Removed service "shelf"
-✓ No generated files to delete
+Synced 16/16 services.
+⚠ could not verify OIDC client for dash: open core/authelia/data/config/configuration.yml: no such file or directory
+
+⚠ could not verify OIDC client for wikijs: open core/authelia/data/config/configuration.yml: no such file or directory
 --- stderr ---
 --- files ---
 ~ services.yaml 91ae55b7f486

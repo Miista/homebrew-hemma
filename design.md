@@ -1037,11 +1037,19 @@ hemma rename  service <old> <new>
   flag collector: on submit it prints the changed fields (old → new; "no changes" and Ctrl-C exit
   cleanly touching nothing) and funnels through the **same** validate-before-persist path and
   single sync tail as the flags form — zero mutation logic of its own.
-- **`remove`**: deletes the entry from YAML, deletes that service's manifest-tracked files, and
-  drops it from the manifest. A removal still needs a subsequent `apply` on the affected hosts to
-  drop the vhost/record from the running daemons.
-- **`disable`**: sets `disabled: true`, keeps the entry in YAML, and **deletes its generated
-  files immediately** so it stops being served. **`enable`** clears the flag and regenerates.
+- **`remove`**: deletes the entry from YAML and reconciles (Complete): that service's
+  manifest-tracked files are deleted, and the files shared by several services (the access-control
+  artifact, a host's cloudflared `config.yml`, TLS snippets) are re-rendered without it, or deleted
+  when it was their last contributor. Like `doctor --fix`, Complete also GCs any other orphan and the
+  files of a service that fails validation in that run. A removal still needs a subsequent `apply`
+  on the affected hosts to drop the vhost/record from the running daemons.
+  Exception: removing the `auth_service` itself deletes only its own files and reports the drift,
+  because a sync without it would turn the `(auth)` snippet into the empty stub on every host and an
+  `apply` would serve every forward-auth site ungated; `apply` keeps refusing until `auth_service` is
+  repointed.
+- **`disable`**: sets `disabled: true`, keeps the entry in YAML, and reconciles the same way as
+  `remove` (Complete, same `auth_service` exception), so its generated files are **deleted
+  immediately** and it stops being served. **`enable`** clears the flag and regenerates.
   Disabled services are reported separately from validation-skipped ones.
 - **`rename`**: moves the entry to a new map key. Generated filenames embed the service name
   (§4.1/§4.3), so there is no in-place rename on disk: it deletes the old name's manifest-tracked

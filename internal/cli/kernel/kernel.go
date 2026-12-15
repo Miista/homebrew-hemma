@@ -891,25 +891,11 @@ func cmdRemove(env *Env, repoRoot, cfgPath string, args []string) int {
 		errf(env, "%v", err)
 		return 1
 	}
-
-	mf := loadManifest(env, repoRoot, cfg)
-	eng := &syncpkg.Engine{RepoRoot: repoRoot, Manifest: mf}
-	res, err := eng.RemoveService(name)
-	if err != nil {
-		errf(env, "%v", err)
-		return 1
-	}
 	fmt.Fprintf(env.Out, tick+" Removed service %q\n", name)
-	if n := len(res.Deleted); n > 0 {
-		fmt.Fprintf(env.Out, tick+" Deleted %d generated %s\n", n, plural(n, "file"))
-	} else {
-		fmt.Fprintln(env.Out, tick+" No generated files to delete")
-	}
 
-	// Deletions still need an apply (drop the vhost/record from running daemons).
-	printNextSteps(env, cfg, res)
-	reportDrift(env, detectDrift(repoRoot, cfg, mf))
-	return 0
+	// Deletions still need an apply (drop the vhost/record from running daemons);
+	// the sync tail prints that.
+	return syncAfterRemove(env, repoRoot, cfg, name)
 }
 
 func cmdEnableDisable(env *Env, repoRoot, cfgPath string, args []string, disable bool) int {
@@ -951,18 +937,8 @@ func cmdEnableDisable(env *Env, repoRoot, cfgPath string, args []string, disable
 	if disable {
 		// Delete generated files immediately — same as remove but the service
 		// stays in services.yaml so it can be re-enabled later.
-		mf := loadManifest(env, repoRoot, cfg)
-		eng := &syncpkg.Engine{RepoRoot: repoRoot, Manifest: mf}
-		res, err := eng.RemoveService(name)
-		if err != nil {
-			errf(env, "%v", err)
-			return 1
-		}
 		fmt.Fprintf(env.Out, tick+" Disabled service %q\n", name)
-		if n := len(res.Deleted); n > 0 {
-			fmt.Fprintf(env.Out, tick+" Deleted %d generated %s\n", n, plural(n, "file"))
-		}
-		return 0
+		return syncAfterRemove(env, repoRoot, cfg, name)
 	}
 
 	fmt.Fprintf(env.Out, tick+" Enabled service %q\n", name)
@@ -1029,19 +1005,53 @@ func cmdRename(env *Env, repoRoot, cfgPath string, args []string) int {
 	return runSync(env, repoRoot, cfg, syncpkg.Incremental)
 }
 
+// syncAfterRemove is the tail of every command that takes a service out of the
+// plan (remove, disable, update to disabled): a Complete sync, like the
+// host/domain mutations. It deletes the service's own files and re-renders the
+// files built from every service (the access-control artifact, a host's
+// cloudflared config.yml), deleting one it was the last contributor to. A
+// targeted delete alone left those carrying the service, so the repo stayed
+// out of sync until `doctor --fix`. Complete also GCs any other orphan, and the
+// files of a service that fails validation in this run (report-but-proceed
+// skips it) — the same as `doctor --fix` does.
+//
+// The auth_service itself is the exception. Without it, forward auth has
+// nothing to point at, so a sync writes the empty (auth) stub on every host,
+// leaves no drift, and the next `apply` would serve every forward-auth site
+// without a gate. Only its own files are deleted (the targeted RemoveService,
+// design §6.1); the shared files are left as they are and reported as drift,
+// so `apply` refuses until auth_service points somewhere real.
+func syncAfterRemove(env *Env, repoRoot string, cfg *config.Config, name string) int {
+	if name != cfg.Defaults.AuthService {
+		return runSync(env, repoRoot, cfg, syncpkg.Complete)
+	}
+	mf := loadManifest(env, repoRoot, cfg)
+	eng := &syncpkg.Engine{RepoRoot: repoRoot, Manifest: mf}
+	res, err := eng.RemoveService(name)
+	if err != nil {
+		errf(env, "%v", err)
+		return 1
+	}
+	if n := len(res.Deleted); n > 0 {
+		fmt.Fprintf(env.Out, tick+" Deleted %d generated %s\n", n, plural(n, "file"))
+	}
+	printNextSteps(env, cfg, res)
+	reportDrift(env, detectDrift(repoRoot, cfg, mf))
+	return 0
+}
+
 // runSync builds the plan, reconciles, reports, and returns an exit code
 // (design §8). It is the single sync path, invoked as the tail of every
 // mutation rather than reimplemented.
 //
 // Mode differs by mutation shape: service add/update/enable use Incremental
 // (write/update, never delete — they can't orphan anything a plain write
-// wouldn't overwrite). remove-service and disable don't come through here at
-// all: they use the targeted Engine.RemoveService delete primitive (design
-// §6.1). Every host/domain/dns-host/auth-snippet/auth-service mutation uses
-// Complete, because they can leave orphaned files (a removed service's
-// records, or a host/domain's now-dead cross-product of TLS snippets) that
-// must be GC'd so the repo is left clean and `hemma apply` won't refuse on
-// drift.
+// wouldn't overwrite). remove-service and disable (and update to disabled)
+// use Complete via syncAfterRemove, as does every host/domain/dns-host/
+// auth-snippet/auth-service mutation, because they can leave orphaned files (a
+// removed service's records, or a host/domain's now-dead cross-product of TLS
+// snippets) that must be GC'd so the repo is left clean and `hemma apply`
+// won't refuse on drift.
 func runSync(env *Env, repoRoot string, cfg *config.Config, mode syncpkg.Mode) int {
 	// Pre-flight: refuse before writing when a repo-wide precondition isn't met.
 	if reason := syncBlockedReason(cfg); reason != "" {
@@ -1087,7 +1097,6 @@ func runSync(env *Env, repoRoot string, cfg *config.Config, mode syncpkg.Mode) i
 		errf(env, "%v", err)
 		return 1
 	}
-
 	synced, total := len(res.Synced), res.Total
 	fmt.Fprintf(env.Out, "Synced %d/%d services.\n", synced, total)
 
